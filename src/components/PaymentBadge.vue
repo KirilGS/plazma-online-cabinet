@@ -20,7 +20,7 @@ const toneClass = computed(() => {
 
 <template>
   <p
-    class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium"
+    class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm font-medium"
     :class="toneClass"
   >
     <span aria-hidden="true">₽</span>

@@ -131,9 +131,7 @@ describe('scenarios', () => {
     )
     expect(pending?.viewStatus).toBe('pending')
     expect(view.payment).toBe('awaiting_payment')
-    expect(view.paymentLabel).toBe(
-      'Предварительный счёт · оплачивать пока не нужно',
-    )
+    expect(view.paymentLabel).toBe('Пока не нужно')
     expect(view.answers.action).toContain('Оплачивать пока не нужно')
     expect(view.invoice.available).toBe(true)
     expect(view.invoice.preliminary).toBe(true)

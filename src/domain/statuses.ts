@@ -111,7 +111,7 @@ export function isReadyToShipAllowed(payment: PaymentStatus): boolean {
 
 export function paymentLabelForScenario(scenarioId: ScenarioId): string {
   if (scenarioId === 'matching') {
-    return 'Предварительный счёт · оплачивать пока не нужно'
+    return 'Пока не нужно'
   }
   if (scenarioId === 'received') {
     return PAYMENT_STATUS_LABELS.not_issued

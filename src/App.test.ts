@@ -63,6 +63,10 @@ describe('rendered order page', () => {
 
     const matching = mountApp('?scenario=matching')
     const matchingHeader = matching.get('header')
+    expect(matchingHeader.text()).toContain('Оплата: Пока не нужно')
+    expect(matchingHeader.text()).not.toContain(
+      'Предварительный счёт · оплачивать пока не нужно',
+    )
     expect(matchingHeader.text()).toContain('Скачать учебный счёт (PDF)')
     expect(
       pdfLinks(matching).some((link) =>
