@@ -28,9 +28,9 @@ const initiallyOpen = window.matchMedia('(min-width: 768px)').matches
     <summary
       class="page-container flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm text-demo [&::-webkit-details-marker]:hidden"
     >
-      <span>
+      <span class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span class="font-semibold">Демо: сменить сценарий</span>
-        <span class="ml-2 text-ink-muted">{{ currentLabel }}</span>
+        <span class="whitespace-nowrap text-ink-muted">{{ currentLabel }}</span>
       </span>
       <span aria-hidden="true" class="transition-transform group-open:rotate-180">
         ▾

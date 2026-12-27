@@ -42,6 +42,17 @@ const beforeMatching = computed(() => props.scenarioId === 'received')
         >
           {{ formatItemIdList(summary.pendingItemIds) }} — срок уточняется
         </li>
+        <li
+          v-if="summary.excludedItemIds.length > 0"
+          class="first-letter:uppercase"
+        >
+          {{ formatItemIdList(summary.excludedItemIds) }} —
+          {{
+            summary.excludedItemIds.length === 1
+              ? 'не входит в счёт'
+              : 'не входят в счёт'
+          }}
+        </li>
       </ul>
     </template>
   </section>

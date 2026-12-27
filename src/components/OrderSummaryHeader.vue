@@ -18,6 +18,11 @@ const downloadName = computed(() =>
     ? `Счёт ${props.view.invoice.number}.pdf`
     : 'invoice-demo.pdf',
 )
+const downloadLabel = computed(() =>
+  props.view.buyerActionRequired
+    ? 'Скачать счёт для оплаты (PDF)'
+    : 'Скачать учебный счёт (PDF)',
+)
 
 function moneyLabel(invoice: ScenarioInvoiceView): string {
   if (invoice.amountKopecks === null) {
@@ -62,6 +67,13 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
         {{ view.answers.action }}
       </span>
     </p>
+    <a
+      v-if="view.buyerActionRequired"
+      class="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand underline-offset-2 hover:underline"
+      href="#payment-invoice"
+    >
+      Перейти к счёту
+    </a>
 
     <div v-if="view.invoice.available" class="mt-3 flex flex-wrap gap-3">
       <a
@@ -69,7 +81,7 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
         :href="invoiceUrl"
         :download="downloadName"
       >
-        Скачать учебный счёт (PDF)
+        {{ downloadLabel }}
       </a>
       <a
         class="inline-flex min-h-11 items-center rounded-lg border border-line px-4 py-2 text-sm font-medium text-brand hover:bg-brand-soft active:bg-brand-soft"

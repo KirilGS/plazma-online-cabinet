@@ -8,7 +8,10 @@ defineProps<{
 </script>
 
 <template>
-  <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+  <section
+    id="payment-invoice"
+    class="rounded-2xl border border-line bg-surface p-5 shadow-sm"
+  >
     <h2 class="text-lg font-semibold text-ink">Оплата и счёт</h2>
     <p class="mt-2 text-sm text-ink-muted">{{ paymentLabel }}</p>
 

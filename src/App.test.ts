@@ -59,6 +59,7 @@ describe('rendered order page', () => {
       ),
     ).toBe(true)
     expect(header.text()).not.toContain('Скачать учебный счёт (PDF)')
+    expect(header.text()).not.toContain('Скачать счёт для оплаты (PDF)')
     expect(header.text()).toContain('Счёт появится после подбора товаров')
 
     const matching = mountApp('?scenario=matching')
@@ -73,5 +74,23 @@ describe('rendered order page', () => {
         matchingHeader.element.contains(link.element),
       ),
     ).toBe(true)
+
+    const ready = mountApp('?scenario=offer_ready')
+    const readyHeader = ready.get('header')
+    expect(readyHeader.text()).toContain('Скачать счёт для оплаты (PDF)')
+    expect(readyHeader.text()).toContain('Перейти к счёту')
+    expect(ready.get('#payment-invoice').text()).toContain('Оплата и счёт')
+  })
+
+  test('later scenarios keep item 10 out of the invoice without claiming a refusal', () => {
+    const wrapper = mountApp('?scenario=offer_ready')
+
+    expect(wrapper.text()).toContain('Не включена в счёт')
+    expect(wrapper.text()).toContain('Позиция не включена в счёт')
+    expect(wrapper.text()).toContain(
+      'Подбор по заявке завершён. Эта позиция не входит в счёт и в итог.',
+    )
+    expect(wrapper.text()).not.toContain('Нет предложения')
+    expect(wrapper.text()).toContain('9 в счёте, 1 не включена')
   })
 })

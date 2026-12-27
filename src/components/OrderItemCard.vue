@@ -30,9 +30,15 @@ defineProps<{
     </p>
     <p class="mt-1 break-words text-base text-ink [overflow-wrap:anywhere]">
       {{ displaySupplierOffer(item.viewStatus, item.supplierName) }}
-      <span v-if="item.supplierSku" class="text-sm text-ink-muted">
-        · Арт. {{ item.supplierSku }}
-      </span>
+    </p>
+    <p v-if="item.supplierSku" class="mt-1 text-sm text-ink-muted">
+      Арт. {{ item.supplierSku }}
+    </p>
+    <p
+      v-if="item.viewStatus === 'unavailable'"
+      class="mt-2 text-sm text-ink-muted"
+    >
+      Подбор по заявке завершён. Эта позиция не входит в счёт и в итог.
     </p>
 
     <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">

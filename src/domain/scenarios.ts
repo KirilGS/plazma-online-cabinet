@@ -103,7 +103,7 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
     id: 'offer_ready',
     queryValue: 'offer_ready',
-    label: 'Предложение готово · ожидает оплаты',
+    label: 'Предложение готово, ожидает оплаты',
     processing: 'offer_ready',
     payment: 'awaiting_payment',
   },
@@ -127,7 +127,7 @@ const ITEM_STATUS_LABELS: Record<ItemViewStatus, string> = {
   awaiting: 'Ожидает обработки',
   pending: 'Подбираем у поставщиков',
   matched: 'Подобрано',
-  unavailable: 'Нет предложения',
+  unavailable: 'Не включена в счёт',
 }
 
 export function parseScenarioQuery(
@@ -338,9 +338,9 @@ function buildTotalsView(
     amountKopecks,
     preliminary: false,
     title: `Итого: ${formatMoney(amountKopecks)}`,
-    caption: `${matchedCount} в счёте, ${totalCount - matchedCount} без предложения`,
+    caption: `${matchedCount} в счёте, ${totalCount - matchedCount} не включена`,
     explanation:
-      'Позиция без предложения не включена в счёт. Итог совпадает с учебным счётом.',
+      'Подбор по заявке завершён. Позиция не включена в счёт и в итог. Сумма совпадает с учебным счётом.',
   }
 }
 

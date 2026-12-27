@@ -18,19 +18,28 @@ defineProps<{
   <section>
     <h2 class="text-lg font-semibold text-ink">Позиции заявки ({{ items.length }})</h2>
 
-    <div class="mt-4 hidden overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm md:block">
-      <table class="min-w-full border-collapse text-left text-sm">
+    <div class="mt-4 hidden overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm lg:block">
+      <table class="w-full table-fixed border-collapse text-left text-sm">
+        <colgroup>
+          <col class="w-12" />
+          <col />
+          <col class="w-20" />
+          <col class="w-28" />
+          <col class="w-32" />
+          <col class="w-40" />
+          <col class="w-56" />
+        </colgroup>
         <thead class="bg-paper text-ink-muted">
           <tr>
-            <th scope="col" class="px-4 py-3 font-medium">№</th>
-            <th scope="col" class="px-4 py-3 font-medium">Позиция</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-medium">
+            <th scope="col" class="px-3 py-3 font-medium">№</th>
+            <th scope="col" class="px-3 py-3 font-medium">Позиция</th>
+            <th scope="col" class="whitespace-nowrap px-3 py-3 text-right font-medium">
               Кол-во
             </th>
-            <th scope="col" class="px-4 py-3 text-right font-medium">Цена</th>
-            <th scope="col" class="px-4 py-3 text-right font-medium">Сумма</th>
-            <th scope="col" class="px-4 py-3 font-medium">Срок отгрузки</th>
-            <th scope="col" class="px-4 py-3 font-medium">Статус</th>
+            <th scope="col" class="px-3 py-3 text-right font-medium">Цена</th>
+            <th scope="col" class="px-3 py-3 text-right font-medium">Сумма</th>
+            <th scope="col" class="px-3 py-3 font-medium">Срок отгрузки</th>
+            <th scope="col" class="px-3 py-3 font-medium">Статус</th>
           </tr>
         </thead>
         <tbody>
@@ -39,8 +48,8 @@ defineProps<{
             :key="item.id"
             class="border-t border-line align-top"
           >
-            <td class="px-4 py-4 font-medium text-ink">{{ item.id }}</td>
-            <td class="px-4 py-4">
+            <td class="px-3 py-4 font-medium text-ink">{{ item.id }}</td>
+            <td class="px-3 py-4">
               <p class="text-xs uppercase tracking-wide text-ink-muted">
                 Вы заказывали
               </p>
@@ -56,20 +65,26 @@ defineProps<{
               <p v-if="item.supplierSku" class="mt-1 text-ink-muted">
                 Арт. {{ item.supplierSku }}
               </p>
+              <p
+                v-if="item.viewStatus === 'unavailable'"
+                class="mt-2 text-sm text-ink-muted"
+              >
+                Подбор по заявке завершён. Эта позиция не входит в счёт и в итог.
+              </p>
             </td>
-            <td class="px-4 py-4 text-right tabular-nums text-ink">
+            <td class="whitespace-nowrap px-3 py-4 text-right tabular-nums text-ink">
               {{ item.quantity }} {{ item.unit }}
             </td>
-            <td class="px-4 py-4 text-right tabular-nums text-ink">
+            <td class="whitespace-nowrap px-3 py-4 text-right tabular-nums text-ink">
               {{ displayUnitPrice(item.viewStatus, item.unitPriceKopecks) }}
             </td>
-            <td class="px-4 py-4 text-right tabular-nums text-ink">
+            <td class="whitespace-nowrap px-3 py-4 text-right tabular-nums text-ink">
               {{ displayLineTotal(item.viewStatus, item.lineTotalKopecks) }}
             </td>
-            <td class="px-4 py-4 text-ink">
+            <td class="px-3 py-4 text-ink">
               {{ displayShippingEta(item.viewStatus, item.shippingEta) }}
             </td>
-            <td class="px-4 py-4">
+            <td class="px-3 py-4">
               <ItemStatusBadge :status="item.viewStatus" :label="item.statusLabel" />
             </td>
           </tr>
@@ -77,7 +92,7 @@ defineProps<{
       </table>
     </div>
 
-    <div class="mt-4 grid gap-3 md:hidden">
+    <div class="mt-4 grid gap-3 lg:hidden">
       <OrderItemCard v-for="item in items" :key="item.id" :item="item" />
     </div>
   </section>

@@ -51,7 +51,7 @@ export function displaySupplierOffer(
     return 'Подбираем товар у поставщиков'
   }
   if (status === 'unavailable') {
-    return 'Нет предложения: позиция не включена в счёт'
+    return 'Позиция не включена в счёт'
   }
   return 'Предложение появится после обработки'
 }

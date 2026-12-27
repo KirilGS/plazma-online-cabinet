@@ -43,7 +43,7 @@ describe('display of a missing offer', () => {
       'Подбираем товар у поставщиков',
     )
     expect(displaySupplierOffer('unavailable', null)).toBe(
-      'Нет предложения: позиция не включена в счёт',
+      'Позиция не включена в счёт',
     )
     expect(displaySupplierOffer('awaiting', null)).toBe(
       'Предложение появится после обработки',
