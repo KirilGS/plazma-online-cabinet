@@ -31,8 +31,12 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
   <header class="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <p class="text-sm text-ink-muted">Заявка</p>
-        <h1 class="mt-1 text-3xl font-semibold text-brand">№{{ orderNumber }}</h1>
+        <h1>
+          <span class="block text-sm font-normal text-ink-muted">Заявка</span>
+          <span class="mt-1 block text-3xl font-semibold text-brand">
+            №{{ orderNumber }}
+          </span>
+        </h1>
         <p class="mt-2 text-sm text-ink">
           Плательщик: <span class="font-medium">{{ payerName }}</span>
         </p>
@@ -52,7 +56,12 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
       </template>
     </p>
     <p class="mt-1 text-sm text-ink-muted">{{ view.totals.caption }}</p>
-    <p class="mt-2 text-sm text-ink">{{ view.answers.action }}</p>
+    <p class="mt-2 text-sm text-ink">
+      <span class="font-semibold">От вас: </span>
+      <span :class="view.buyerActionRequired ? 'font-medium text-pay-wait' : ''">
+        {{ view.answers.action }}
+      </span>
+    </p>
 
     <div v-if="view.invoice.available" class="mt-3 flex flex-wrap gap-3">
       <a

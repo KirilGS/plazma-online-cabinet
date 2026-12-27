@@ -94,6 +94,17 @@ function parsePayer(value: unknown): Payer {
   }
 }
 
+// The filename becomes part of the download link, so it must stay a plain file
+// name: a value like "/evil.example/x.pdf" would turn the link into another origin.
+const INVOICE_FILENAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\.pdf$/
+
+function parseInvoiceFilename(value: string): string {
+  if (!INVOICE_FILENAME_PATTERN.test(value)) {
+    throw new Error('Поле filename должно быть именем PDF-файла без пути')
+  }
+  return value
+}
+
 function parseInvoice(value: unknown): Invoice {
   if (!isRecord(value)) {
     throw new Error('Поле invoice должно быть объектом')
@@ -101,7 +112,7 @@ function parseInvoice(value: unknown): Invoice {
 
   return {
     number: readString(value, 'number'),
-    filename: readString(value, 'filename'),
+    filename: parseInvoiceFilename(readString(value, 'filename')),
     url: readString(value, 'url'),
     isTraining: readBoolean(value, 'isTraining'),
     note: readString(value, 'note'),

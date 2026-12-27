@@ -14,18 +14,27 @@ const emit = defineEmits<{
 const currentLabel = computed(
   () => SCENARIOS.find((scenario) => scenario.id === props.currentId)?.label ?? '',
 )
+
+// On a phone the panel stays collapsed so the order itself fits the first screen;
+// on wider screens the reviewer sees all states without an extra click.
+const initiallyOpen = window.matchMedia('(min-width: 768px)').matches
 </script>
 
 <template>
-  <details class="border-b border-dashed border-demo/40 bg-demo-soft">
+  <details
+    class="group border-b border-dashed border-demo/40 bg-demo-soft"
+    :open="initiallyOpen"
+  >
     <summary
-      class="page-container flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm text-demo"
+      class="page-container flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm text-demo [&::-webkit-details-marker]:hidden"
     >
       <span>
         <span class="font-semibold">Демо: сменить сценарий</span>
         <span class="ml-2 text-ink-muted">{{ currentLabel }}</span>
       </span>
-      <span aria-hidden="true">▾</span>
+      <span aria-hidden="true" class="transition-transform group-open:rotate-180">
+        ▾
+      </span>
     </summary>
     <div class="page-container pb-3">
       <p class="text-sm text-ink-muted">

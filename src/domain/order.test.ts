@@ -2,10 +2,15 @@ import { describe, expect, test } from 'vitest'
 import { order, parseOrder } from '../data/loadOrder'
 import { formatMoney, pluralizePositions } from './format'
 import {
+  SCENARIOS,
   buildScenarioView,
   parseScenarioQuery,
 } from './scenarios'
-import { getTrackerStepState, isReadyToShipAllowed } from './statuses'
+import {
+  TRACKER_STEPS,
+  getTrackerStepState,
+  isReadyToShipAllowed,
+} from './statuses'
 import {
   formatItemIdList,
   groupItemsByShippingEta,
@@ -191,9 +196,106 @@ describe('scenarios', () => {
   })
 })
 
+describe('every scenario', () => {
+  const scenarioIds = SCENARIOS.map((scenario) => scenario.id)
+
+  function collectTexts(value: unknown): string[] {
+    if (typeof value === 'string') {
+      return [value]
+    }
+    if (Array.isArray(value)) {
+      return value.flatMap(collectTexts)
+    }
+    if (typeof value === 'object' && value !== null) {
+      return Object.values(value).flatMap(collectTexts)
+    }
+    return []
+  }
+
+  test.each(scenarioIds)('%s: texts for the buyer are complete', (scenarioId) => {
+    const view = buildScenarioView(order, scenarioId)
+
+    for (const answer of Object.values(view.answers)) {
+      expect(answer.trim().length).toBeGreaterThan(3)
+    }
+    for (const text of collectTexts(view)) {
+      expect(text).not.toMatch(/null|undefined|NaN/)
+    }
+  })
+
+  test.each(scenarioIds)(
+    '%s: the invoice and the total never disagree',
+    (scenarioId) => {
+      const view = buildScenarioView(order, scenarioId)
+
+      expect(view.invoice.amountKopecks).toBe(view.totals.amountKopecks)
+      expect(view.invoice.available).toBe(view.payment !== 'not_issued')
+      expect(view.invoice.number === null).toBe(!view.invoice.available)
+      if (view.totals.amountKopecks !== null) {
+        expect(view.totals.amountKopecks).toBe(order.totalKopecks)
+        expect(view.totals.title).toContain(formatMoney(order.totalKopecks))
+      }
+    },
+  )
+
+  test.each(scenarioIds)(
+    '%s: tracker steps go from done to current to upcoming',
+    (scenarioId) => {
+      const view = buildScenarioView(order, scenarioId)
+      const states = TRACKER_STEPS.map((step) =>
+        getTrackerStepState(view.processing, step.id, view.payment),
+      )
+      const rank = { done: 0, current: 1, upcoming: 2 } as const
+      const ranks = states.map((state) => rank[state])
+
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
+      expect(
+        states.filter((state) => state === 'current').length,
+      ).toBeLessThanOrEqual(1)
+    },
+  )
+
+  test('only the ready offer asks the buyer to act', () => {
+    const asking = scenarioIds.filter(
+      (scenarioId) => buildScenarioView(order, scenarioId).buyerActionRequired,
+    )
+    expect(asking).toEqual(['offer_ready'])
+  })
+
+  test('says in words when nothing is required from the buyer', () => {
+    for (const scenarioId of ['received', 'paid', 'ready_to_ship'] as const) {
+      expect(buildScenarioView(order, scenarioId).answers.action).toMatch(
+        /^Действий не требуется/,
+      )
+    }
+  })
+
+  test('payment is never reported as received before the offer is ready', () => {
+    for (const scenarioId of scenarioIds) {
+      const view = buildScenarioView(order, scenarioId)
+      if (view.payment === 'paid') {
+        expect(['offer_ready', 'ready_to_ship']).toContain(view.processing)
+        expect(view.items.some((item) => item.viewStatus === 'pending')).toBe(
+          false,
+        )
+      }
+    }
+  })
+})
+
 describe('shipping labels', () => {
   test('lists non-contiguous item ids instead of a range', () => {
     expect(formatItemIdList([1, 3, 5])).toBe('позиции 1, 3, 5')
+  })
+
+  test('shortens only an unbroken run of ids to a range', () => {
+    expect(formatItemIdList([1, 2, 3, 4, 5, 6, 7])).toBe('позиции 1–7')
+    expect(formatItemIdList([8, 9])).toBe('позиции 8, 9')
+    expect(formatItemIdList([1, 2, 3, 5, 7, 8, 9, 10])).toBe(
+      'позиции 1–3, 5, 7–10',
+    )
+    expect(formatItemIdList([10])).toBe('позиция 10')
+    expect(formatItemIdList([])).toBe('')
   })
 
   test('keeps an excluded item out of shipping groups', () => {

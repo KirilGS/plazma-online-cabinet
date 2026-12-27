@@ -25,13 +25,22 @@ const beforeMatching = computed(() => props.scenarioId === 'received')
         Срок отсчитывается <span class="font-medium text-ink">после оплаты</span>.
       </p>
       <ul class="mt-3 grid gap-2 text-sm text-ink">
-        <li v-for="group in summary.groups" :key="group.shippingEta">
+        <li
+          v-for="group in summary.groups"
+          :key="group.shippingEta"
+          class="first-letter:uppercase"
+        >
           {{ formatItemIdList(group.itemIds) }} —
           {{ formatShippingEta(group.shippingEta) }},
-          {{ formatMoney(group.totalKopecks) }}
+          <span class="whitespace-nowrap tabular-nums">
+            на {{ formatMoney(group.totalKopecks) }}
+          </span>
         </li>
-        <li v-if="summary.pendingItemIds.length > 0">
-          {{ formatItemIdList(summary.pendingItemIds) }} — уточняется
+        <li
+          v-if="summary.pendingItemIds.length > 0"
+          class="first-letter:uppercase"
+        >
+          {{ formatItemIdList(summary.pendingItemIds) }} — срок уточняется
         </li>
       </ul>
     </template>

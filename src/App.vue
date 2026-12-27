@@ -20,7 +20,7 @@ const { scenarioId, view, setScenario } = useScenario(order)
     <TrainingNotice />
     <DemoScenarioSwitcher :current-id="scenarioId" @select="setScenario" />
     <p class="sr-only" role="status">
-      {{ view.statusTitle }}. {{ view.answers.action }}
+      {{ view.statusTitle }}. От вас: {{ view.answers.action }}
     </p>
 
     <main class="page-container grid gap-4 py-4">
