@@ -2,10 +2,32 @@ import { formatMoney, formatShippingEta } from './format'
 import type { ItemViewStatus } from './types'
 
 export const PENDING_VALUE_LABEL = 'Уточняется'
+export const NO_PRICE_LABEL = 'Нет цены'
 export const EXCLUDED_SHIPPING_LABEL = 'Не входит в счёт'
 
-export function displayMoney(value: number | null): string {
-  return value === null ? PENDING_VALUE_LABEL : formatMoney(value)
+function displayMissingItemValue(
+  status: ItemViewStatus,
+  excludedLabel: string,
+): string {
+  return status === 'unavailable' ? excludedLabel : PENDING_VALUE_LABEL
+}
+
+export function displayUnitPrice(
+  status: ItemViewStatus,
+  value: number | null,
+): string {
+  return value === null
+    ? displayMissingItemValue(status, NO_PRICE_LABEL)
+    : formatMoney(value)
+}
+
+export function displayLineTotal(
+  status: ItemViewStatus,
+  value: number | null,
+): string {
+  return value === null
+    ? displayMissingItemValue(status, EXCLUDED_SHIPPING_LABEL)
+    : formatMoney(value)
 }
 
 export function displayShippingEta(

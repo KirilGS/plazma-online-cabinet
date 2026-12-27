@@ -41,7 +41,7 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
           Плательщик: <span class="font-medium">{{ payerName }}</span>
         </p>
       </div>
-      <PaymentBadge :status="view.payment" :label="view.paymentLabel" />
+      <PaymentBadge :tone="view.paymentTone" :label="view.paymentLabel" />
     </div>
 
     <h2 class="mt-3 text-xl font-semibold text-ink">{{ view.statusTitle }}</h2>
@@ -80,6 +80,14 @@ function moneyLabel(invoice: ScenarioInvoiceView): string {
         Открыть учебный PDF в новой вкладке
       </a>
     </div>
-    <p v-else class="mt-3 text-sm text-ink-muted">{{ view.invoice.caption }}</p>
+    <p
+      v-if="view.invoice.available && view.buyerActionRequired"
+      class="mt-2 text-sm text-ink-muted"
+    >
+      Оплаты в прототипе нет: кнопка скачивает учебный счёт
+    </p>
+    <p v-else-if="!view.invoice.available" class="mt-3 text-sm text-ink-muted">
+      {{ view.invoice.caption }}
+    </p>
   </header>
 </template>

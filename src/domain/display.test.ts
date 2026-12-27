@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { order } from '../data/loadOrder'
 import {
-  displayMoney,
+  displayLineTotal,
   displayShippingEta,
   displaySupplierOffer,
+  displayUnitPrice,
   invoicePublicUrl,
 } from './display'
 import { SCENARIOS, buildScenarioView } from './scenarios'
@@ -12,8 +13,19 @@ const FORBIDDEN_TEXT = /null|undefined|NaN/
 
 describe('display of a missing offer', () => {
   test('shows a pending price as text, never as money', () => {
-    expect(displayMoney(null)).toBe('Уточняется')
-    expect(displayMoney(null)).not.toMatch(/\d/)
+    expect(displayUnitPrice('pending', null)).toBe('Уточняется')
+    expect(displayLineTotal('pending', null)).toBe('Уточняется')
+    expect(displayUnitPrice('awaiting', null)).toBe('Уточняется')
+    expect(displayLineTotal('awaiting', null)).toBe('Уточняется')
+    expect(displayUnitPrice('pending', null)).not.toMatch(/\d/)
+    expect(displayLineTotal('pending', null)).not.toMatch(/\d/)
+  })
+
+  test('names a missing price after matching is finished', () => {
+    expect(displayUnitPrice('unavailable', null)).toBe('Нет цены')
+    expect(displayLineTotal('unavailable', null)).toBe('Не входит в счёт')
+    expect(displayUnitPrice('unavailable', null)).not.toMatch(/\d/)
+    expect(displayLineTotal('unavailable', null)).not.toMatch(/\d/)
   })
 
   test('explains why there is no shipping date', () => {
@@ -55,8 +67,8 @@ describe('rendered item cells in every scenario', () => {
       for (const item of view.items) {
         const cells = [
           displaySupplierOffer(item.viewStatus, item.supplierName),
-          displayMoney(item.unitPriceKopecks),
-          displayMoney(item.lineTotalKopecks),
+          displayUnitPrice(item.viewStatus, item.unitPriceKopecks),
+          displayLineTotal(item.viewStatus, item.lineTotalKopecks),
           displayShippingEta(item.viewStatus, item.shippingEta),
           item.statusLabel,
         ]
@@ -67,9 +79,31 @@ describe('rendered item cells in every scenario', () => {
         }
 
         if (item.viewStatus !== 'matched') {
-          expect(displayMoney(item.unitPriceKopecks)).not.toMatch(/\d/)
-          expect(displayMoney(item.lineTotalKopecks)).not.toMatch(/\d/)
+          expect(
+            displayUnitPrice(item.viewStatus, item.unitPriceKopecks),
+          ).not.toMatch(/\d/)
+          expect(
+            displayLineTotal(item.viewStatus, item.lineTotalKopecks),
+          ).not.toMatch(/\d/)
           expect(item.supplierSku).toBeNull()
+        }
+
+        if (item.viewStatus === 'unavailable') {
+          expect(displayUnitPrice(item.viewStatus, item.unitPriceKopecks)).toBe(
+            'Нет цены',
+          )
+          expect(displayLineTotal(item.viewStatus, item.lineTotalKopecks)).toBe(
+            'Не входит в счёт',
+          )
+        }
+
+        if (item.viewStatus === 'awaiting' || item.viewStatus === 'pending') {
+          expect(displayUnitPrice(item.viewStatus, item.unitPriceKopecks)).toBe(
+            'Уточняется',
+          )
+          expect(displayLineTotal(item.viewStatus, item.lineTotalKopecks)).toBe(
+            'Уточняется',
+          )
         }
       }
     },

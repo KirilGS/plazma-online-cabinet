@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { order, parseOrder } from '../data/loadOrder'
-import { formatMoney, pluralizePositions } from './format'
+import {
+  formatMatchedPositionsCaption,
+  formatMoney,
+  formatShippingEta,
+  pluralizePositions,
+} from './format'
 import {
   SCENARIOS,
   buildScenarioView,
@@ -8,8 +13,10 @@ import {
 } from './scenarios'
 import {
   TRACKER_STEPS,
+  getTrackerStepCaption,
   getTrackerStepState,
   isReadyToShipAllowed,
+  paymentToneForScenario,
 } from './statuses'
 import {
   formatItemIdList,
@@ -67,6 +74,18 @@ describe('pluralizePositions', () => {
     expect(pluralizePositions(10)).toBe('позиций')
     expect(pluralizePositions(21)).toBe('позиция')
   })
+
+  test('builds the preliminary total caption from the same plural forms', () => {
+    expect(formatMatchedPositionsCaption(1, 10)).toBe(
+      'по 1 подобранной позиции из 10',
+    )
+    expect(formatMatchedPositionsCaption(9, 10)).toBe(
+      'по 9 подобранным позициям из 10',
+    )
+    expect(formatMatchedPositionsCaption(21, 22)).toBe(
+      'по 21 подобранной позиции из 22',
+    )
+  })
 })
 
 describe('pending item 10', () => {
@@ -120,6 +139,8 @@ describe('scenarios', () => {
     expect(view.invoice.preliminary).toBe(true)
     expect(view.totals.preliminary).toBe(true)
     expect(view.totals.amountKopecks).toBe(13178600)
+    expect(view.totals.caption).toBe('по 9 подобранным позициям из 10')
+    expect(view.paymentTone).toBe('none')
   })
 
   test('scenario A hides prices, invoice and payable amount', () => {
@@ -129,6 +150,7 @@ describe('scenarios', () => {
     expect(view.items.every((item) => item.viewStatus === 'awaiting')).toBe(true)
     expect(view.items.every((item) => item.unitPriceKopecks === null)).toBe(true)
     expect(view.payment).toBe('not_issued')
+    expect(view.paymentTone).toBe('none')
     expect(view.totals.amountKopecks).toBeNull()
     expect(view.invoice.available).toBe(false)
   })
@@ -148,20 +170,26 @@ describe('scenarios', () => {
       expect(view.invoice.preliminary).toBe(false)
       expect(summary.excludedItemIds).toEqual([10])
       expect(summary.pendingItemIds).toEqual([])
-      expect(view.answers.action).not.toContain('оплатить счёт')
     }
+
+    expect(buildScenarioView(order, 'paid').answers.action).not.toBe(
+      'Оплатить счёт',
+    )
+    expect(buildScenarioView(order, 'ready_to_ship').answers.action).not.toBe(
+      'Оплатить счёт',
+    )
   })
 
-  test('offer_ready separates the real next step from the prototype action', () => {
+  test('offer_ready asks the buyer to pay and names the next real step', () => {
     const view = buildScenarioView(order, 'offer_ready')
 
-    expect(view.answers.next).toBe(
-      'В реальном заказе следующим шагом была бы оплата',
-    )
-    expect(view.answers.action).toBe('Скачать учебный счёт')
+    expect(view.answers.next).toBe('После оплаты заказ передаётся в отгрузку')
+    expect(view.answers.action).toBe('Оплатить счёт')
+    expect(view.buyerActionRequired).toBe(true)
+    expect(view.paymentTone).toBe('wait')
   })
 
-  test('paid does not treat the invoice step as current', () => {
+  test('paid makes shipping the current tracker step', () => {
     const paid = buildScenarioView(order, 'paid')
     const shipping = buildScenarioView(order, 'ready_to_ship')
 
@@ -170,12 +198,45 @@ describe('scenarios', () => {
       'done',
     )
     expect(getTrackerStepState(paid.processing, 'shipping', paid.payment)).toBe(
-      'upcoming',
+      'current',
     )
+    expect(
+      getTrackerStepCaption(
+        paid.processing,
+        paid.payment,
+        'shipping',
+        'current',
+      ),
+    ).toBe('Передаём')
     expect(shipping.statusTitle).toBe('Заказ комплектуется')
     expect(
       getTrackerStepState(shipping.processing, 'shipping', shipping.payment),
     ).toBe('current')
+    expect(
+      getTrackerStepCaption(
+        shipping.processing,
+        shipping.payment,
+        'shipping',
+        'current',
+      ),
+    ).toBe('Комплектуется')
+    expect(paid.paymentTone).toBe('done')
+    expect(shipping.paymentTone).toBe('done')
+  })
+
+  test('ready_to_ship takes shipping dates from the item groups', () => {
+    const view = buildScenarioView(order, 'ready_to_ship')
+    const summary = groupItemsByShippingEta(view.items)
+
+    expect(summary.groups.length).toBeGreaterThan(0)
+    for (const group of summary.groups) {
+      expect(view.answers.next).toContain(formatShippingEta(group.shippingEta))
+    }
+    for (const item of order.items) {
+      if (item.shippingEta !== null) {
+        expect(view.answers.next).toContain(formatShippingEta(item.shippingEta))
+      }
+    }
   })
 
   test('ready_to_ship is allowed only when payment is paid', () => {
@@ -260,6 +321,14 @@ describe('every scenario', () => {
       (scenarioId) => buildScenarioView(order, scenarioId).buyerActionRequired,
     )
     expect(asking).toEqual(['offer_ready'])
+  })
+
+  test('payment badge tone comes from the scenario, not from the label text', () => {
+    expect(paymentToneForScenario('received')).toBe('none')
+    expect(paymentToneForScenario('matching')).toBe('none')
+    expect(paymentToneForScenario('offer_ready')).toBe('wait')
+    expect(paymentToneForScenario('paid')).toBe('done')
+    expect(paymentToneForScenario('ready_to_ship')).toBe('done')
   })
 
   test('says in words when nothing is required from the buyer', () => {

@@ -9,7 +9,7 @@ defineProps<{
 <template>
   <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
     <h2 class="text-lg font-semibold text-ink">Реквизиты плательщика</h2>
-    <dl class="mt-4 grid gap-3 text-sm">
+    <dl class="mt-4 grid gap-3 text-sm md:grid-cols-2">
       <div>
         <dt class="text-ink-muted">Название</dt>
         <dd class="mt-1 text-ink">{{ payer.name }}</dd>

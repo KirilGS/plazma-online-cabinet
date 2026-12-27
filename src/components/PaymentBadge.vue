@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PaymentStatus } from '../domain/types'
+import type { PaymentTone } from '../domain/statuses'
 
 const props = defineProps<{
-  status: PaymentStatus
+  tone: PaymentTone
   label: string
 }>()
 
 const toneClass = computed(() => {
-  if (props.status === 'paid') {
+  if (props.tone === 'done') {
     return 'bg-pay-done-soft text-pay-done'
   }
-  if (props.status === 'awaiting_payment') {
+  if (props.tone === 'wait') {
     return 'bg-pay-wait-soft text-pay-wait'
   }
   return 'bg-pay-none-soft text-pay-none'

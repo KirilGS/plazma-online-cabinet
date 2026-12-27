@@ -32,6 +32,16 @@ export function formatPositionCount(count: number): string {
   return `${count} ${pluralizePositions(count)}`
 }
 
+export function formatMatchedPositionsCaption(
+  matchedCount: number,
+  totalCount: number,
+): string {
+  if (pluralizePositions(matchedCount) === 'позиция') {
+    return `по ${matchedCount} подобранной позиции из ${totalCount}`
+  }
+  return `по ${matchedCount} подобранным позициям из ${totalCount}`
+}
+
 export function formatShippingEta(eta: string): string {
   return eta.replace(/(\d)-(\d)/g, '$1–$2')
 }

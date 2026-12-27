@@ -9,6 +9,8 @@ export type TrackerStepId =
 
 export type TrackerStepState = 'done' | 'current' | 'upcoming'
 
+export type PaymentTone = 'none' | 'wait' | 'done'
+
 export interface TrackerStep {
   id: TrackerStepId
   label: string
@@ -48,6 +50,17 @@ const PROCESSING_STEP_INDEX: Record<ProcessingStatus, number> = {
   cancelled: -1,
 }
 
+function currentTrackerIndex(
+  processing: ProcessingStatus,
+  payment: PaymentStatus,
+): number {
+  // After payment the invoice step is done and shipping becomes current.
+  if (processing === 'offer_ready' && payment === 'paid') {
+    return 4
+  }
+  return PROCESSING_STEP_INDEX[processing]
+}
+
 export function getTrackerStepState(
   processing: ProcessingStatus,
   stepId: TrackerStepId,
@@ -58,12 +71,7 @@ export function getTrackerStepState(
     return 'upcoming'
   }
 
-  // After payment the invoice step is already done; shipping is not current yet.
-  if (processing === 'offer_ready' && payment === 'paid') {
-    return stepIndex <= 3 ? 'done' : 'upcoming'
-  }
-
-  const currentIndex = PROCESSING_STEP_INDEX[processing]
+  const currentIndex = currentTrackerIndex(processing, payment)
   if (currentIndex < 0) {
     return 'upcoming'
   }
@@ -74,6 +82,27 @@ export function getTrackerStepState(
     return 'current'
   }
   return 'upcoming'
+}
+
+export function getTrackerStepCaption(
+  processing: ProcessingStatus,
+  payment: PaymentStatus,
+  stepId: TrackerStepId,
+  state: TrackerStepState,
+): string {
+  if (state === 'done') {
+    return 'Пройдено'
+  }
+  if (state === 'upcoming') {
+    return 'Дальше'
+  }
+  if (stepId === 'shipping' && processing === 'offer_ready' && payment === 'paid') {
+    return 'Передаём'
+  }
+  if (stepId === 'shipping' && processing === 'ready_to_ship') {
+    return 'Комплектуется'
+  }
+  return 'Сейчас'
 }
 
 export function isReadyToShipAllowed(payment: PaymentStatus): boolean {
@@ -91,6 +120,16 @@ export function paymentLabelForScenario(scenarioId: ScenarioId): string {
     return PAYMENT_STATUS_LABELS.awaiting_payment
   }
   return PAYMENT_STATUS_LABELS.paid
+}
+
+export function paymentToneForScenario(scenarioId: ScenarioId): PaymentTone {
+  if (scenarioId === 'offer_ready') {
+    return 'wait'
+  }
+  if (scenarioId === 'paid' || scenarioId === 'ready_to_ship') {
+    return 'done'
+  }
+  return 'none'
 }
 
 export function statusTitleForScenario(scenarioId: ScenarioId): string {

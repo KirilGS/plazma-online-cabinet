@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
-  displayMoney,
+  displayLineTotal,
   displayShippingEta,
   displaySupplierOffer,
+  displayUnitPrice,
 } from '../domain/display'
 import type { ItemView } from '../domain/scenarios'
 import ItemStatusBadge from './ItemStatusBadge.vue'
@@ -42,13 +43,13 @@ defineProps<{
       <div>
         <dt class="text-ink-muted">Цена</dt>
         <dd class="mt-1 font-medium tabular-nums text-ink">
-          {{ displayMoney(item.unitPriceKopecks) }}
+          {{ displayUnitPrice(item.viewStatus, item.unitPriceKopecks) }}
         </dd>
       </div>
       <div>
         <dt class="text-ink-muted">Сумма</dt>
         <dd class="mt-1 font-medium tabular-nums text-ink">
-          {{ displayMoney(item.lineTotalKopecks) }}
+          {{ displayLineTotal(item.viewStatus, item.lineTotalKopecks) }}
         </dd>
       </div>
       <div>

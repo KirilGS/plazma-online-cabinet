@@ -1,10 +1,16 @@
-import { formatMoney } from './format'
+import {
+  formatMatchedPositionsCaption,
+  formatMoney,
+  formatShippingEta,
+} from './format'
 import {
   isReadyToShipAllowed,
   paymentLabelForScenario,
+  paymentToneForScenario,
   statusTitleForScenario,
+  type PaymentTone,
 } from './statuses'
-import { sumPricedItemsKopecks } from './totals'
+import { groupItemsByShippingEta, sumPricedItemsKopecks } from './totals'
 import type {
   ItemViewStatus,
   Order,
@@ -66,6 +72,7 @@ export interface ScenarioView {
   processing: ProcessingStatus
   payment: PaymentStatus
   paymentLabel: string
+  paymentTone: PaymentTone
   statusTitle: string
   items: ItemView[]
   matchedCount: number
@@ -191,11 +198,29 @@ function pendingItemFromOrder(order: Order): OrderItem | undefined {
   return order.items.find((item) => item.status === 'pending')
 }
 
+function shippingNextFromItems(items: ItemView[]): string {
+  const etas = groupItemsByShippingEta(items).groups.map((group) =>
+    formatShippingEta(group.shippingEta),
+  )
+
+  if (etas.length === 0) {
+    return 'Отгрузка по срокам подобранных позиций'
+  }
+  if (etas.length === 1) {
+    return `Отгрузка: ${etas[0]}`
+  }
+
+  const [firstEta, secondEta, ...restEtas] = etas
+  const extra = restEtas.length > 0 ? `, ${restEtas.join(', ')}` : ''
+  return `Отгрузка: часть позиций — ${firstEta}, часть — ${secondEta}${extra}`
+}
+
 function buildAnswers(
   scenario: ScenarioDefinition,
   order: Order,
   amountKopecks: number,
   matchedCount: number,
+  items: ItemView[],
 ): ScenarioAnswers {
   const pendingItem = pendingItemFromOrder(order)
   const pendingLabel = pendingItem
@@ -225,8 +250,8 @@ function buildAnswers(
       return {
         done: 'Получена, принята, подбор завершён',
         now: 'Предложение готово, счёт выставлен',
-        next: 'В реальном заказе следующим шагом была бы оплата',
-        action: 'Скачать учебный счёт',
+        next: 'После оплаты заказ передаётся в отгрузку',
+        action: 'Оплатить счёт',
       }
     case 'paid':
       return {
@@ -239,7 +264,7 @@ function buildAnswers(
       return {
         done: 'Получена, принята, подбор завершён, оплата получена, передано в отгрузку',
         now: 'Заказ комплектуется',
-        next: 'Отгрузка: часть позиций через 2–3, часть через 5–7 рабочих дней после оплаты',
+        next: shippingNextFromItems(items),
         action: 'Действий не требуется: заказ готовится к отгрузке',
       }
   }
@@ -303,7 +328,7 @@ function buildTotalsView(
       amountKopecks,
       preliminary: true,
       title: `Предварительный итог: ${formatMoney(amountKopecks)}`,
-      caption: `по ${matchedCount} из ${totalCount} подобранных позиций`,
+      caption: formatMatchedPositionsCaption(matchedCount, totalCount),
       explanation:
         'Неподобранная позиция ещё не включена в сумму. Итоговая стоимость может измениться после завершения подбора.',
     }
@@ -349,13 +374,14 @@ export function buildScenarioView(
     processing: scenario.processing,
     payment: scenario.payment,
     paymentLabel: paymentLabelForScenario(scenario.id),
+    paymentTone: paymentToneForScenario(scenario.id),
     statusTitle: statusTitleForScenario(scenario.id),
     items,
     matchedCount,
     totalCount,
     invoice: buildInvoiceView(scenario, order, amountKopecks),
     totals: buildTotalsView(scenario, amountKopecks, matchedCount, totalCount),
-    answers: buildAnswers(scenario, order, amountKopecks, matchedCount),
+    answers: buildAnswers(scenario, order, amountKopecks, matchedCount, items),
     buyerActionRequired: scenario.id === 'offer_ready',
   }
 }

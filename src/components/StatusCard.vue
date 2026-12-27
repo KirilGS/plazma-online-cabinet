@@ -3,7 +3,6 @@ import type { ScenarioAnswers } from '../domain/scenarios'
 
 defineProps<{
   answers: ScenarioAnswers
-  buyerActionRequired: boolean
 }>()
 </script>
 
@@ -22,15 +21,6 @@ defineProps<{
       <div>
         <dt class="font-medium text-ink">Что дальше</dt>
         <dd class="mt-1 text-ink-muted">{{ answers.next }}</dd>
-      </div>
-      <div>
-        <dt class="font-medium text-ink">От вас</dt>
-        <dd
-          class="mt-1"
-          :class="buyerActionRequired ? 'font-medium text-pay-wait' : 'text-ink-muted'"
-        >
-          {{ answers.action }}
-        </dd>
       </div>
     </dl>
   </section>

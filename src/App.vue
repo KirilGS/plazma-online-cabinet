@@ -31,20 +31,13 @@ const { scenarioId, view, setScenario } = useScenario(order)
         :filename="order.invoice.filename"
       />
 
-      <StatusCard
-        :answers="view.answers"
-        :buyer-action-required="view.buyerActionRequired"
-      />
+      <StatusCard :answers="view.answers" />
 
       <ProcessingTracker :processing="view.processing" :payment="view.payment" />
       <OrderItemsTable :items="view.items" />
       <OrderTotals :totals="view.totals" />
       <ShippingSummary :items="view.items" :scenario-id="view.id" />
-      <InvoiceCard
-        :invoice="view.invoice"
-        :payment-label="view.paymentLabel"
-        :filename="order.invoice.filename"
-      />
+      <InvoiceCard :invoice="view.invoice" :payment-label="view.paymentLabel" />
       <PayerDetails :payer="order.payer" />
     </main>
 

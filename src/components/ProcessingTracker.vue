@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   TRACKER_STEPS,
+  getTrackerStepCaption,
   getTrackerStepState,
   type TrackerStepState,
 } from '../domain/statuses'
@@ -10,16 +11,6 @@ const props = defineProps<{
   processing: ProcessingStatus
   payment: PaymentStatus
 }>()
-
-function stateLabel(state: TrackerStepState): string {
-  if (state === 'done') {
-    return 'Пройдено'
-  }
-  if (state === 'current') {
-    return 'Сейчас'
-  }
-  return 'Дальше'
-}
 
 function markerClass(state: TrackerStepState): string {
   if (state === 'done') {
@@ -33,6 +24,15 @@ function markerClass(state: TrackerStepState): string {
 
 function stepState(stepId: (typeof TRACKER_STEPS)[number]['id']): TrackerStepState {
   return getTrackerStepState(props.processing, stepId, props.payment)
+}
+
+function stepCaption(stepId: (typeof TRACKER_STEPS)[number]['id']): string {
+  return getTrackerStepCaption(
+    props.processing,
+    props.payment,
+    stepId,
+    stepState(stepId),
+  )
 }
 </script>
 
@@ -55,7 +55,7 @@ function stepState(stepId: (typeof TRACKER_STEPS)[number]['id']): TrackerStepSta
         </span>
         <div>
           <p class="font-medium text-ink">{{ step.label }}</p>
-          <p class="text-sm text-ink-muted">{{ stateLabel(stepState(step.id)) }}</p>
+          <p class="text-sm text-ink-muted">{{ stepCaption(step.id) }}</p>
         </div>
       </li>
     </ol>
