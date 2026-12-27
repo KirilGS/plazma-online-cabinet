@@ -29,11 +29,11 @@ const emit = defineEmits<{
           v-for="scenario in SCENARIOS"
           :key="scenario.id"
           type="button"
-          class="rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors"
+          class="min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors"
           :class="
             currentId === scenario.id
-              ? 'border-brand bg-brand text-white'
-              : 'border-line bg-surface text-ink hover:bg-brand-soft'
+              ? 'border-brand bg-brand text-white active:bg-brand/90'
+              : 'border-line bg-surface text-ink hover:bg-brand-soft active:bg-brand-soft'
           "
           :aria-pressed="currentId === scenario.id"
           @click="emit('select', scenario.id)"

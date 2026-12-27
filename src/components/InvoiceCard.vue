@@ -33,14 +33,14 @@ const downloadName = computed(() =>
       <p class="mt-2 text-sm text-ink-muted">{{ invoice.caption }}</p>
       <div class="mt-4 flex flex-wrap gap-3">
         <a
-          class="inline-flex items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90"
+          class="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 active:bg-brand/80"
           :href="invoiceUrl"
           :download="downloadName"
         >
           Скачать счёт (PDF)
         </a>
         <a
-          class="inline-flex items-center rounded-lg border border-line px-4 py-2 text-sm font-medium text-brand hover:bg-brand-soft"
+          class="inline-flex min-h-11 items-center rounded-lg border border-line px-4 py-2 text-sm font-medium text-brand hover:bg-brand-soft active:bg-brand-soft"
           :href="invoiceUrl"
           target="_blank"
           rel="noopener"
