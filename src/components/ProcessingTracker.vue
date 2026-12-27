@@ -4,10 +4,11 @@ import {
   getTrackerStepState,
   type TrackerStepState,
 } from '../domain/statuses'
-import type { ProcessingStatus } from '../domain/types'
+import type { PaymentStatus, ProcessingStatus } from '../domain/types'
 
 const props = defineProps<{
   processing: ProcessingStatus
+  payment: PaymentStatus
 }>()
 
 function stateLabel(state: TrackerStepState): string {
@@ -31,7 +32,7 @@ function markerClass(state: TrackerStepState): string {
 }
 
 function stepState(stepId: (typeof TRACKER_STEPS)[number]['id']): TrackerStepState {
-  return getTrackerStepState(props.processing, stepId)
+  return getTrackerStepState(props.processing, stepId, props.payment)
 }
 </script>
 
@@ -43,6 +44,7 @@ function stepState(stepId: (typeof TRACKER_STEPS)[number]['id']): TrackerStepSta
         v-for="(step, index) in TRACKER_STEPS"
         :key="step.id"
         class="flex items-start gap-3 md:flex-col md:items-center md:text-center"
+        :aria-current="stepState(step.id) === 'current' ? 'step' : undefined"
       >
         <span
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold"

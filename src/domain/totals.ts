@@ -1,4 +1,4 @@
-import type { OrderItem } from './types'
+import type { ItemViewStatus, OrderItem } from './types'
 
 export interface ShippingEtaGroup {
   shippingEta: string
@@ -9,6 +9,7 @@ export interface ShippingEtaGroup {
 export interface ShippingSummary {
   groups: ShippingEtaGroup[]
   pendingItemIds: number[]
+  excludedItemIds: number[]
 }
 
 export function sumPricedItemsKopecks(
@@ -28,16 +29,34 @@ export function countMatchedItems(
   return items.filter((item) => item.status === 'matched').length
 }
 
+export function formatItemIdList(ids: readonly number[]): string {
+  if (ids.length === 0) {
+    return ''
+  }
+  if (ids.length === 1) {
+    return `позиция ${ids[0]}`
+  }
+  return `позиции ${ids.join(', ')}`
+}
+
 export function groupItemsByShippingEta(
   items: ReadonlyArray<
-    Pick<OrderItem, 'id' | 'shippingEta' | 'lineTotalKopecks'>
+    Pick<OrderItem, 'id' | 'shippingEta' | 'lineTotalKopecks'> & {
+      viewStatus?: ItemViewStatus
+    }
   >,
 ): ShippingSummary {
   const groups = new Map<string, ShippingEtaGroup>()
   const pendingItemIds: number[] = []
+  const excludedItemIds: number[] = []
 
   for (const item of items) {
-    if (item.shippingEta === null) {
+    if (item.viewStatus === 'unavailable') {
+      excludedItemIds.push(item.id)
+      continue
+    }
+
+    if (item.viewStatus === 'awaiting' || item.shippingEta === null) {
       pendingItemIds.push(item.id)
       continue
     }
@@ -61,6 +80,7 @@ export function groupItemsByShippingEta(
   return {
     groups: [...groups.values()],
     pendingItemIds,
+    excludedItemIds,
   }
 }
 

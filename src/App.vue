@@ -19,33 +19,32 @@ const { scenarioId, view, setScenario } = useScenario(order)
   <div class="min-h-screen bg-paper text-ink">
     <TrainingNotice />
     <DemoScenarioSwitcher :current-id="scenarioId" @select="setScenario" />
+    <p class="sr-only" role="status">
+      {{ view.statusTitle }}. {{ view.answers.action }}
+    </p>
 
-    <main class="page-container grid gap-4 py-6">
+    <main class="page-container grid gap-4 py-4">
       <OrderSummaryHeader
         :order-number="order.number"
         :payer-name="order.payer.name"
-        :matched-count="view.matchedCount"
-        :total-count="view.totalCount"
+        :view="view"
+        :filename="order.invoice.filename"
       />
 
       <StatusCard
-        :processing="view.processing"
-        :payment="view.payment"
         :answers="view.answers"
         :buyer-action-required="view.buyerActionRequired"
       />
 
-      <ProcessingTracker :processing="view.processing" />
-
-      <InvoiceCard
-        :invoice="view.invoice"
-        :payment="view.payment"
-        :filename="order.invoice.filename"
-      />
-
+      <ProcessingTracker :processing="view.processing" :payment="view.payment" />
       <OrderItemsTable :items="view.items" />
       <OrderTotals :totals="view.totals" />
-      <ShippingSummary :items="view.items" />
+      <ShippingSummary :items="view.items" :scenario-id="view.id" />
+      <InvoiceCard
+        :invoice="view.invoice"
+        :payment-label="view.paymentLabel"
+        :filename="order.invoice.filename"
+      />
       <PayerDetails :payer="order.payer" />
     </main>
 

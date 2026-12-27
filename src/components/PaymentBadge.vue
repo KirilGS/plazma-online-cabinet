@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PAYMENT_STATUS_LABELS } from '../domain/statuses'
 import type { PaymentStatus } from '../domain/types'
 
 const props = defineProps<{
   status: PaymentStatus
+  label: string
 }>()
 
 const toneClass = computed(() => {
@@ -24,6 +24,6 @@ const toneClass = computed(() => {
     :class="toneClass"
   >
     <span aria-hidden="true">₽</span>
-    <span>Оплата: {{ PAYMENT_STATUS_LABELS[status] }}</span>
+    <span>Оплата: {{ label }}</span>
   </p>
 </template>

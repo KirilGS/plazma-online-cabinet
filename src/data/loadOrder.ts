@@ -20,10 +20,10 @@ function readString(record: Record<string, unknown>, key: string): string {
   return value
 }
 
-function readNumber(record: Record<string, unknown>, key: string): number {
+function readSafeInteger(record: Record<string, unknown>, key: string): number {
   const value = record[key]
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`Поле ${key} должно быть числом`)
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new Error(`Поле ${key} должно быть целым безопасным числом`)
   }
   return value
 }
@@ -50,7 +50,7 @@ function readNullableString(
   return value
 }
 
-function readNullableNumber(
+function readNullableInteger(
   record: Record<string, unknown>,
   key: string,
 ): number | null {
@@ -58,8 +58,8 @@ function readNullableNumber(
   if (value === null) {
     return null
   }
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`Поле ${key} должно быть числом или null`)
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new Error(`Поле ${key} должно быть целым безопасным числом или null`)
   }
   return value
 }
@@ -114,16 +114,48 @@ function parseItem(value: unknown): OrderItem {
   }
 
   return {
-    id: readNumber(value, 'id'),
+    id: readSafeInteger(value, 'id'),
     clientName: readString(value, 'clientName'),
     supplierName: readNullableString(value, 'supplierName'),
     supplierSku: readNullableString(value, 'supplierSku'),
-    quantity: readNumber(value, 'quantity'),
+    quantity: readSafeInteger(value, 'quantity'),
     unit: readString(value, 'unit'),
-    unitPriceKopecks: readNullableNumber(value, 'unitPriceKopecks'),
-    lineTotalKopecks: readNullableNumber(value, 'lineTotalKopecks'),
+    unitPriceKopecks: readNullableInteger(value, 'unitPriceKopecks'),
+    lineTotalKopecks: readNullableInteger(value, 'lineTotalKopecks'),
     shippingEta: readNullableString(value, 'shippingEta'),
     status: parseItemStatus(readString(value, 'status')),
+  }
+}
+
+function assertItemConsistency(item: OrderItem): void {
+  if (item.quantity <= 0) {
+    throw new Error(`Позиция ${item.id}: количество должно быть больше нуля`)
+  }
+
+  if (item.status === 'matched') {
+    if (
+      item.supplierName === null ||
+      item.supplierSku === null ||
+      item.unitPriceKopecks === null ||
+      item.lineTotalKopecks === null ||
+      item.shippingEta === null
+    ) {
+      throw new Error(`Позиция ${item.id}: у подобранного товара неполное предложение`)
+    }
+    if (item.unitPriceKopecks * item.quantity !== item.lineTotalKopecks) {
+      throw new Error(`Позиция ${item.id}: цена и сумма не согласованы`)
+    }
+    return
+  }
+
+  if (
+    item.supplierName !== null ||
+    item.supplierSku !== null ||
+    item.unitPriceKopecks !== null ||
+    item.lineTotalKopecks !== null ||
+    item.shippingEta !== null
+  ) {
+    throw new Error(`Позиция ${item.id}: у позиции без предложения есть цена или срок`)
   }
 }
 
@@ -141,18 +173,45 @@ export function parseOrder(value: unknown): Order {
     throw new Error('Поле items должно быть массивом')
   }
 
-  return {
+  const order: Order = {
     number: readString(value, 'number'),
     paymentStatus: parsePaymentStatus(readString(value, 'paymentStatus')),
-    processedCount: readNumber(value, 'processedCount'),
-    totalCount: readNumber(value, 'totalCount'),
+    processedCount: readSafeInteger(value, 'processedCount'),
+    totalCount: readSafeInteger(value, 'totalCount'),
     currency,
-    totalKopecks: readNumber(value, 'totalKopecks'),
+    totalKopecks: readSafeInteger(value, 'totalKopecks'),
     payer: parsePayer(value.payer),
     invoice: parseInvoice(value.invoice),
     items: value.items.map(parseItem),
     processingNote: readString(value, 'processingNote'),
   }
+
+  for (const item of order.items) {
+    assertItemConsistency(item)
+  }
+
+  const ids = order.items.map((item) => item.id)
+  if (new Set(ids).size !== ids.length) {
+    throw new Error('Идентификаторы позиций должны быть уникальными')
+  }
+
+  const matchedCount = order.items.filter((item) => item.status === 'matched').length
+  if (order.processedCount !== matchedCount) {
+    throw new Error('processedCount не совпадает с числом подобранных позиций')
+  }
+  if (order.totalCount !== order.items.length) {
+    throw new Error('totalCount не совпадает с числом позиций')
+  }
+
+  const pricedTotal = order.items.reduce(
+    (sum, item) => sum + (item.lineTotalKopecks ?? 0),
+    0,
+  )
+  if (order.totalKopecks !== pricedTotal) {
+    throw new Error('totalKopecks не совпадает с суммой позиций')
+  }
+
+  return order
 }
 
 export const order: Order = parseOrder(rawOrder)

@@ -1,6 +1,10 @@
 import { formatMoney } from './format'
-import { isReadyToShipAllowed } from './statuses'
-import { countMatchedItems, sumPricedItemsKopecks } from './totals'
+import {
+  isReadyToShipAllowed,
+  paymentLabelForScenario,
+  statusTitleForScenario,
+} from './statuses'
+import { sumPricedItemsKopecks } from './totals'
 import type {
   ItemViewStatus,
   Order,
@@ -61,6 +65,8 @@ export interface ScenarioView {
   label: string
   processing: ProcessingStatus
   payment: PaymentStatus
+  paymentLabel: string
+  statusTitle: string
   items: ItemView[]
   matchedCount: number
   totalCount: number
@@ -181,13 +187,20 @@ function viewStatusForScenario(
   return item.status === 'matched' ? 'matched' : 'unavailable'
 }
 
+function pendingItemFromOrder(order: Order): OrderItem | undefined {
+  return order.items.find((item) => item.status === 'pending')
+}
+
 function buildAnswers(
   scenario: ScenarioDefinition,
   order: Order,
   amountKopecks: number,
+  matchedCount: number,
 ): ScenarioAnswers {
-  const pendingItem = order.items.find((item) => item.status === 'pending')
-  const pendingName = pendingItem?.clientName ?? 'позиция 10'
+  const pendingItem = pendingItemFromOrder(order)
+  const pendingLabel = pendingItem
+    ? `Позиция ${pendingItem.id} «${pendingItem.clientName}»`
+    : 'Неподобранная позиция'
   const formattedTotal = formatMoney(amountKopecks)
 
   switch (scenario.id) {
@@ -201,22 +214,24 @@ function buildAnswers(
     case 'matching':
       return {
         done: 'Заявка получена, принята в работу',
-        now: `Подобрано ${order.processedCount} из ${order.totalCount} позиций. Позиция 10 «${pendingName}» ещё подбирается. Выставлен предварительный счёт на ${formattedTotal}`,
-        next: 'Завершим подбор позиции 10 и обновим предложение и счёт',
+        now: `Подобрано ${matchedCount} из ${order.items.length} позиций. ${pendingLabel} ещё подбирается. Выставлен предварительный счёт на ${formattedTotal}`,
+        next: pendingItem
+          ? `Завершим подбор позиции ${pendingItem.id} и обновим предложение и счёт`
+          : 'Завершим подбор и обновим предложение и счёт',
         action:
-          'Сейчас не требуется. Можно заранее ознакомиться со счётом; итог может измениться',
+          'Оплачивать пока не нужно. Можно заранее открыть предварительный счёт; итог может измениться',
       }
     case 'offer_ready':
       return {
         done: 'Получена, принята, подбор завершён',
         now: 'Предложение готово, счёт выставлен',
-        next: 'После оплаты заказ передаётся в отгрузку',
-        action: 'Да — оплатить счёт',
+        next: 'В реальном заказе следующим шагом была бы оплата',
+        action: 'Скачать учебный счёт',
       }
     case 'paid':
       return {
         done: 'Получена, принята, подбор завершён, оплата получена',
-        now: 'Оплата получена, заказ готовится к передаче в отгрузку',
+        now: 'Оплата получена · передаём заказ на отгрузку',
         next: 'Передача в отгрузку, сроки — по позициям',
         action: 'Нет',
       }
@@ -252,7 +267,7 @@ function buildInvoiceView(
       preliminary: true,
       number: order.invoice.number,
       amountKopecks,
-      caption: 'Предварительный счёт по 9 из 10 позиций',
+      caption: 'Предварительный счёт по подобранным позициям. Оплачивать пока не нужно',
       note: order.invoice.note,
     }
   }
@@ -270,6 +285,8 @@ function buildInvoiceView(
 function buildTotalsView(
   scenario: ScenarioDefinition,
   amountKopecks: number,
+  matchedCount: number,
+  totalCount: number,
 ): ScenarioTotalsView {
   if (scenario.id === 'received') {
     return {
@@ -286,9 +303,9 @@ function buildTotalsView(
       amountKopecks,
       preliminary: true,
       title: `Предварительный итог: ${formatMoney(amountKopecks)}`,
-      caption: 'по 9 из 10 подобранных позиций',
+      caption: `по ${matchedCount} из ${totalCount} подобранных позиций`,
       explanation:
-        'Позиция 10 ещё подбирается и не включена в сумму. Итоговая стоимость может измениться после завершения подбора.',
+        'Неподобранная позиция ещё не включена в сумму. Итоговая стоимость может измениться после завершения подбора.',
     }
   }
 
@@ -296,9 +313,9 @@ function buildTotalsView(
     amountKopecks,
     preliminary: false,
     title: `Итого: ${formatMoney(amountKopecks)}`,
-    caption: '9 позиций; позиция 10 не включена в предложение',
+    caption: `${matchedCount} в счёте, ${totalCount - matchedCount} без предложения`,
     explanation:
-      'Позиция 10 не включена в предложение и в счёт. Итог совпадает с учебным счётом.',
+      'Позиция без предложения не включена в счёт. Итог совпадает с учебным счётом.',
   }
 }
 
@@ -321,19 +338,24 @@ export function buildScenarioView(
   )
   const amountKopecks = sumPricedItemsKopecks(order.items)
   const matchedCount =
-    scenario.id === 'received' ? 0 : countMatchedItems(order.items)
+    scenario.id === 'received'
+      ? 0
+      : items.filter((item) => item.viewStatus === 'matched').length
+  const totalCount = order.items.length
 
   return {
     id: scenario.id,
     label: scenario.label,
     processing: scenario.processing,
     payment: scenario.payment,
+    paymentLabel: paymentLabelForScenario(scenario.id),
+    statusTitle: statusTitleForScenario(scenario.id),
     items,
     matchedCount,
-    totalCount: order.totalCount,
+    totalCount,
     invoice: buildInvoiceView(scenario, order, amountKopecks),
-    totals: buildTotalsView(scenario, amountKopecks),
-    answers: buildAnswers(scenario, order, amountKopecks),
+    totals: buildTotalsView(scenario, amountKopecks, matchedCount, totalCount),
+    answers: buildAnswers(scenario, order, amountKopecks, matchedCount),
     buyerActionRequired: scenario.id === 'offer_ready',
   }
 }

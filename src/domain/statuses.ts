@@ -1,4 +1,4 @@
-import type { PaymentStatus, ProcessingStatus } from './types'
+import type { PaymentStatus, ProcessingStatus, ScenarioId } from './types'
 
 export type TrackerStepId =
   | 'received'
@@ -51,11 +51,20 @@ const PROCESSING_STEP_INDEX: Record<ProcessingStatus, number> = {
 export function getTrackerStepState(
   processing: ProcessingStatus,
   stepId: TrackerStepId,
+  payment: PaymentStatus = 'not_issued',
 ): TrackerStepState {
-  const currentIndex = PROCESSING_STEP_INDEX[processing]
   const stepIndex = TRACKER_STEPS.findIndex((step) => step.id === stepId)
+  if (stepIndex < 0) {
+    return 'upcoming'
+  }
 
-  if (currentIndex < 0 || stepIndex < 0) {
+  // After payment the invoice step is already done; shipping is not current yet.
+  if (processing === 'offer_ready' && payment === 'paid') {
+    return stepIndex <= 3 ? 'done' : 'upcoming'
+  }
+
+  const currentIndex = PROCESSING_STEP_INDEX[processing]
+  if (currentIndex < 0) {
     return 'upcoming'
   }
   if (stepIndex < currentIndex) {
@@ -69,4 +78,33 @@ export function getTrackerStepState(
 
 export function isReadyToShipAllowed(payment: PaymentStatus): boolean {
   return payment === 'paid'
+}
+
+export function paymentLabelForScenario(scenarioId: ScenarioId): string {
+  if (scenarioId === 'matching') {
+    return 'Предварительный счёт · оплачивать пока не нужно'
+  }
+  if (scenarioId === 'received') {
+    return PAYMENT_STATUS_LABELS.not_issued
+  }
+  if (scenarioId === 'offer_ready') {
+    return PAYMENT_STATUS_LABELS.awaiting_payment
+  }
+  return PAYMENT_STATUS_LABELS.paid
+}
+
+export function statusTitleForScenario(scenarioId: ScenarioId): string {
+  if (scenarioId === 'paid') {
+    return 'Оплата получена · передаём заказ на отгрузку'
+  }
+  if (scenarioId === 'ready_to_ship') {
+    return 'Заказ комплектуется'
+  }
+  if (scenarioId === 'received') {
+    return PROCESSING_STATUS_LABELS.received
+  }
+  if (scenarioId === 'matching') {
+    return PROCESSING_STATUS_LABELS.matching
+  }
+  return PROCESSING_STATUS_LABELS.offer_ready
 }

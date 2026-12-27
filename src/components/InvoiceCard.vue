@@ -2,13 +2,11 @@
 import { computed } from 'vue'
 import { invoicePublicUrl } from '../domain/display'
 import { formatMoney } from '../domain/format'
-import { PAYMENT_STATUS_LABELS } from '../domain/statuses'
 import type { ScenarioInvoiceView } from '../domain/scenarios'
-import type { PaymentStatus } from '../domain/types'
 
 const props = defineProps<{
   invoice: ScenarioInvoiceView
-  payment: PaymentStatus
+  paymentLabel: string
   filename: string
 }>()
 
@@ -21,9 +19,7 @@ const downloadName = computed(() =>
 <template>
   <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
     <h2 class="text-lg font-semibold text-ink">Оплата и счёт</h2>
-    <p class="mt-2 text-sm text-ink-muted">
-      {{ PAYMENT_STATUS_LABELS[payment] }}
-    </p>
+    <p class="mt-2 text-sm text-ink-muted">{{ paymentLabel }}</p>
 
     <template v-if="invoice.available && invoice.number && invoice.amountKopecks !== null">
       <p class="mt-4 text-sm text-ink-muted">Счёт {{ invoice.number }}</p>
@@ -37,7 +33,7 @@ const downloadName = computed(() =>
           :href="invoiceUrl"
           :download="downloadName"
         >
-          Скачать счёт (PDF)
+          Скачать учебный счёт (PDF)
         </a>
         <a
           class="inline-flex min-h-11 items-center rounded-lg border border-line px-4 py-2 text-sm font-medium text-brand hover:bg-brand-soft active:bg-brand-soft"
@@ -45,7 +41,7 @@ const downloadName = computed(() =>
           target="_blank"
           rel="noopener"
         >
-          Открыть
+          Открыть учебный PDF в новой вкладке
         </a>
       </div>
       <p class="mt-3 text-sm text-ink-muted">{{ invoice.note }}</p>

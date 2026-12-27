@@ -1,28 +1,36 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { SCENARIOS } from '../domain/scenarios'
 import type { ScenarioId } from '../domain/types'
 
-defineProps<{
+const props = defineProps<{
   currentId: ScenarioId
 }>()
 
 const emit = defineEmits<{
   select: [id: ScenarioId]
 }>()
+
+const currentLabel = computed(
+  () => SCENARIOS.find((scenario) => scenario.id === props.currentId)?.label ?? '',
+)
 </script>
 
 <template>
-  <section
-    class="border-b border-dashed border-demo/40 bg-demo-soft"
-    aria-label="Демонстрация состояний"
-  >
-    <div class="page-container py-3">
-      <p class="text-xs font-semibold uppercase tracking-wide text-demo">
-        Демонстрация состояний
-      </p>
-      <p class="mt-1 text-sm text-ink-muted">
-        Инструмент просмотра для проверки интерфейса, не часть кабинета
-        покупателя.
+  <details class="border-b border-dashed border-demo/40 bg-demo-soft">
+    <summary
+      class="page-container flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm text-demo"
+    >
+      <span>
+        <span class="font-semibold">Демо: сменить сценарий</span>
+        <span class="ml-2 text-ink-muted">{{ currentLabel }}</span>
+      </span>
+      <span aria-hidden="true">▾</span>
+    </summary>
+    <div class="page-container pb-3">
+      <p class="text-sm text-ink-muted">
+        Инструмент просмотра, не часть кабинета покупателя. Прямые ссылки
+        сохраняются в адресе страницы.
       </p>
       <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Сценарии заявки">
         <button
@@ -42,5 +50,5 @@ const emit = defineEmits<{
         </button>
       </div>
     </div>
-  </section>
+  </details>
 </template>

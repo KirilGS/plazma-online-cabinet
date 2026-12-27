@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { order } from '../data/loadOrder'
+import { order, parseOrder } from '../data/loadOrder'
 import { formatMoney, pluralizePositions } from './format'
 import {
   buildScenarioView,
   parseScenarioQuery,
 } from './scenarios'
-import { isReadyToShipAllowed } from './statuses'
+import { getTrackerStepState, isReadyToShipAllowed } from './statuses'
 import {
+  formatItemIdList,
   groupItemsByShippingEta,
   sumPricedItemsKopecks,
   totalsMatchOrder,
@@ -106,6 +107,10 @@ describe('scenarios', () => {
     )
     expect(pending?.viewStatus).toBe('pending')
     expect(view.payment).toBe('awaiting_payment')
+    expect(view.paymentLabel).toBe(
+      'Предварительный счёт · оплачивать пока не нужно',
+    )
+    expect(view.answers.action).toContain('Оплачивать пока не нужно')
     expect(view.invoice.available).toBe(true)
     expect(view.invoice.preliminary).toBe(true)
     expect(view.totals.preliminary).toBe(true)
@@ -127,14 +132,45 @@ describe('scenarios', () => {
     for (const scenarioId of ['offer_ready', 'paid', 'ready_to_ship'] as const) {
       const view = buildScenarioView(order, scenarioId)
       const item10 = view.items.find((item) => item.id === 10)
+      const summary = groupItemsByShippingEta(view.items)
 
       expect(item10?.viewStatus).toBe('unavailable')
       expect(item10?.unitPriceKopecks).toBeNull()
       expect(item10?.lineTotalKopecks).toBeNull()
       expect(view.totals.amountKopecks).toBe(13178600)
+      expect(view.totals.caption).toBe('9 в счёте, 1 без предложения')
       expect(view.invoice.available).toBe(true)
       expect(view.invoice.preliminary).toBe(false)
+      expect(summary.excludedItemIds).toEqual([10])
+      expect(summary.pendingItemIds).toEqual([])
+      expect(view.answers.action).not.toContain('оплатить счёт')
     }
+  })
+
+  test('offer_ready separates the real next step from the prototype action', () => {
+    const view = buildScenarioView(order, 'offer_ready')
+
+    expect(view.answers.next).toBe(
+      'В реальном заказе следующим шагом была бы оплата',
+    )
+    expect(view.answers.action).toBe('Скачать учебный счёт')
+  })
+
+  test('paid does not treat the invoice step as current', () => {
+    const paid = buildScenarioView(order, 'paid')
+    const shipping = buildScenarioView(order, 'ready_to_ship')
+
+    expect(paid.statusTitle).toBe('Оплата получена · передаём заказ на отгрузку')
+    expect(getTrackerStepState(paid.processing, 'offer_ready', paid.payment)).toBe(
+      'done',
+    )
+    expect(getTrackerStepState(paid.processing, 'shipping', paid.payment)).toBe(
+      'upcoming',
+    )
+    expect(shipping.statusTitle).toBe('Заказ комплектуется')
+    expect(
+      getTrackerStepState(shipping.processing, 'shipping', shipping.payment),
+    ).toBe('current')
   })
 
   test('ready_to_ship is allowed only when payment is paid', () => {
@@ -152,6 +188,59 @@ describe('scenarios', () => {
     buildScenarioView(order, 'paid')
     buildScenarioView(order, 'ready_to_ship')
     expect(order).toEqual(snapshot)
+  })
+})
+
+describe('shipping labels', () => {
+  test('lists non-contiguous item ids instead of a range', () => {
+    expect(formatItemIdList([1, 3, 5])).toBe('позиции 1, 3, 5')
+  })
+
+  test('keeps an excluded item out of shipping groups', () => {
+    const view = buildScenarioView(order, 'offer_ready')
+    const summary = groupItemsByShippingEta(view.items)
+
+    expect(summary.groups.map((group) => group.itemIds)).toEqual([
+      [1, 2, 3, 4, 5, 6, 7],
+      [8, 9],
+    ])
+    expect(summary.excludedItemIds).toEqual([10])
+  })
+})
+
+describe('order validation', () => {
+  function invalidOrder(mutate: (value: Record<string, unknown>) => void) {
+    const copy = structuredClone(order) as unknown as Record<string, unknown>
+    mutate(copy)
+    return copy
+  }
+
+  test('rejects duplicate ids, fractional money and inconsistent offers', () => {
+    expect(() =>
+      parseOrder(
+        invalidOrder((value) => {
+          const items = value.items as Array<Record<string, unknown>>
+          items[1] = { ...items[1], id: items[0]?.id }
+        }),
+      ),
+    ).toThrow(/уникальн/)
+
+    expect(() =>
+      parseOrder(
+        invalidOrder((value) => {
+          value.totalKopecks = 13178600.5
+        }),
+      ),
+    ).toThrow(/целым/)
+
+    expect(() =>
+      parseOrder(
+        invalidOrder((value) => {
+          const items = value.items as Array<Record<string, unknown>>
+          items[9] = { ...items[9], unitPriceKopecks: 100 }
+        }),
+      ),
+    ).toThrow(/без предложения/)
   })
 })
 

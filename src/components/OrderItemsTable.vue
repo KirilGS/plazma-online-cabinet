@@ -64,7 +64,7 @@ defineProps<{
               {{ displayMoney(item.lineTotalKopecks) }}
             </td>
             <td class="px-4 py-4 text-ink">
-              {{ displayShippingEta(item.shippingEta) }}
+              {{ displayShippingEta(item.viewStatus, item.shippingEta) }}
             </td>
             <td class="px-4 py-4">
               <ItemStatusBadge :status="item.viewStatus" :label="item.statusLabel" />

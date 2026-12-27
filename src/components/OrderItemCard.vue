@@ -53,7 +53,9 @@ defineProps<{
       </div>
       <div>
         <dt class="text-ink-muted">Отгрузка</dt>
-        <dd class="mt-1 text-ink">{{ displayShippingEta(item.shippingEta) }}</dd>
+        <dd class="mt-1 text-ink">
+          {{ displayShippingEta(item.viewStatus, item.shippingEta) }}
+        </dd>
       </div>
     </dl>
   </article>

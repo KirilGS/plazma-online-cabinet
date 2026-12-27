@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { PROCESSING_STATUS_LABELS } from '../domain/statuses'
 import type { ScenarioAnswers } from '../domain/scenarios'
-import type { PaymentStatus, ProcessingStatus } from '../domain/types'
-import PaymentBadge from './PaymentBadge.vue'
 
 defineProps<{
-  processing: ProcessingStatus
-  payment: PaymentStatus
   answers: ScenarioAnswers
   buyerActionRequired: boolean
 }>()
@@ -14,16 +9,7 @@ defineProps<{
 
 <template>
   <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <p class="text-sm text-ink-muted">Обработка заявки</p>
-        <h2 class="mt-1 text-xl font-semibold text-ink">
-          {{ PROCESSING_STATUS_LABELS[processing] }}
-        </h2>
-      </div>
-      <PaymentBadge :status="payment" />
-    </div>
-
+    <h2 class="text-lg font-semibold text-ink">Что происходит с заявкой</h2>
     <dl class="mt-4 grid gap-3 text-sm">
       <div>
         <dt class="font-medium text-ink">Что пройдено</dt>
