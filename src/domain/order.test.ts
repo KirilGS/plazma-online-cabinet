@@ -1,0 +1,166 @@
+import { describe, expect, test } from 'vitest'
+import { order } from '../data/loadOrder'
+import { formatMoney, pluralizePositions } from './format'
+import {
+  buildScenarioView,
+  parseScenarioQuery,
+} from './scenarios'
+import { isReadyToShipAllowed } from './statuses'
+import {
+  groupItemsByShippingEta,
+  sumPricedItemsKopecks,
+  totalsMatchOrder,
+} from './totals'
+
+function normalizeMoney(value: string): string {
+  return value.replace(/[\u00a0\u202f]/g, ' ')
+}
+
+describe('order arithmetic', () => {
+  test('sums line totals of items 1-9 to 13178600 kopecks', () => {
+    const pricedItems = order.items.filter((item) => item.id !== 10)
+    expect(sumPricedItemsKopecks(pricedItems)).toBe(13178600)
+  })
+
+  test('matches order.totalKopecks', () => {
+    expect(sumPricedItemsKopecks(order.items)).toBe(order.totalKopecks)
+    expect(totalsMatchOrder(order.items, order.totalKopecks)).toBe(true)
+    expect(order.totalKopecks).toBe(13178600)
+  })
+
+  test('keeps unit price times quantity equal to line total for matched items', () => {
+    for (const item of order.items) {
+      if (item.status !== 'matched') {
+        continue
+      }
+      expect(item.unitPriceKopecks).not.toBeNull()
+      expect(item.lineTotalKopecks).not.toBeNull()
+      expect((item.unitPriceKopecks ?? 0) * item.quantity).toBe(
+        item.lineTotalKopecks,
+      )
+    }
+  })
+})
+
+describe('formatMoney', () => {
+  test('formats 13178600 as 131 786,00 ₽', () => {
+    expect(normalizeMoney(formatMoney(13178600))).toBe('131 786,00 ₽')
+  })
+
+  test('accepts a number and rejects non-integer kopecks', () => {
+    expect(normalizeMoney(formatMoney(0))).toBe('0,00 ₽')
+    expect(() => formatMoney(10.5)).toThrow()
+  })
+})
+
+describe('pluralizePositions', () => {
+  test('uses Russian plural forms', () => {
+    expect(pluralizePositions(1)).toBe('позиция')
+    expect(pluralizePositions(2)).toBe('позиции')
+    expect(pluralizePositions(5)).toBe('позиций')
+    expect(pluralizePositions(10)).toBe('позиций')
+    expect(pluralizePositions(21)).toBe('позиция')
+  })
+})
+
+describe('pending item 10', () => {
+  test('keeps offer fields null, not zero or empty string', () => {
+    const item = order.items.find((entry) => entry.id === 10)
+    expect(item).toBeDefined()
+    expect(item?.unitPriceKopecks).toBeNull()
+    expect(item?.lineTotalKopecks).toBeNull()
+    expect(item?.shippingEta).toBeNull()
+    expect(item?.supplierName).toBeNull()
+    expect(item?.supplierSku).toBeNull()
+    expect(item?.unitPriceKopecks).not.toBe(0)
+    expect(item?.lineTotalKopecks).not.toBe(0)
+    expect(item?.supplierName).not.toBe('')
+  })
+})
+
+describe('shipping eta groups', () => {
+  test('groups items 1-7 and 8-9 separately and leaves item 10 without eta', () => {
+    const summary = groupItemsByShippingEta(order.items)
+    const shortGroup = summary.groups.find(
+      (group) => group.shippingEta === '2-3 рабочих дня после оплаты',
+    )
+    const longGroup = summary.groups.find(
+      (group) => group.shippingEta === '5-7 рабочих дней после оплаты',
+    )
+
+    expect(shortGroup?.itemIds).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(shortGroup?.totalKopecks).toBe(6584400)
+    expect(longGroup?.itemIds).toEqual([8, 9])
+    expect(longGroup?.totalKopecks).toBe(6594200)
+    expect(summary.pendingItemIds).toEqual([10])
+  })
+})
+
+describe('scenarios', () => {
+  test('scenario B shows 9 matched items, item 10 pending, preliminary invoice', () => {
+    const view = buildScenarioView(order, 'matching')
+    const pending = view.items.find((item) => item.id === 10)
+
+    expect(view.items.filter((item) => item.viewStatus === 'matched')).toHaveLength(
+      9,
+    )
+    expect(pending?.viewStatus).toBe('pending')
+    expect(view.payment).toBe('awaiting_payment')
+    expect(view.invoice.available).toBe(true)
+    expect(view.invoice.preliminary).toBe(true)
+    expect(view.totals.preliminary).toBe(true)
+    expect(view.totals.amountKopecks).toBe(13178600)
+  })
+
+  test('scenario A hides prices, invoice and payable amount', () => {
+    const view = buildScenarioView(order, 'received')
+
+    expect(view.items).toHaveLength(10)
+    expect(view.items.every((item) => item.viewStatus === 'awaiting')).toBe(true)
+    expect(view.items.every((item) => item.unitPriceKopecks === null)).toBe(true)
+    expect(view.payment).toBe('not_issued')
+    expect(view.totals.amountKopecks).toBeNull()
+    expect(view.invoice.available).toBe(false)
+  })
+
+  test('scenarios C-E mark item 10 unavailable and keep total 13178600', () => {
+    for (const scenarioId of ['offer_ready', 'paid', 'ready_to_ship'] as const) {
+      const view = buildScenarioView(order, scenarioId)
+      const item10 = view.items.find((item) => item.id === 10)
+
+      expect(item10?.viewStatus).toBe('unavailable')
+      expect(item10?.unitPriceKopecks).toBeNull()
+      expect(item10?.lineTotalKopecks).toBeNull()
+      expect(view.totals.amountKopecks).toBe(13178600)
+      expect(view.invoice.available).toBe(true)
+      expect(view.invoice.preliminary).toBe(false)
+    }
+  })
+
+  test('ready_to_ship is allowed only when payment is paid', () => {
+    expect(isReadyToShipAllowed('paid')).toBe(true)
+    expect(isReadyToShipAllowed('awaiting_payment')).toBe(false)
+    expect(isReadyToShipAllowed('not_issued')).toBe(false)
+    expect(buildScenarioView(order, 'ready_to_ship').payment).toBe('paid')
+  })
+
+  test('does not mutate the source order', () => {
+    const snapshot = structuredClone(order)
+    buildScenarioView(order, 'received')
+    buildScenarioView(order, 'matching')
+    buildScenarioView(order, 'offer_ready')
+    buildScenarioView(order, 'paid')
+    buildScenarioView(order, 'ready_to_ship')
+    expect(order).toEqual(snapshot)
+  })
+})
+
+describe('scenario query parsing', () => {
+  test('maps paid to D, unknown and empty values to B', () => {
+    expect(parseScenarioQuery('paid')).toBe('paid')
+    expect(parseScenarioQuery('foo')).toBe('matching')
+    expect(parseScenarioQuery('')).toBe('matching')
+    expect(parseScenarioQuery(null)).toBe('matching')
+    expect(parseScenarioQuery(undefined)).toBe('matching')
+  })
+})
